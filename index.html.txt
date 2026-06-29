@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TF家族四代匹配测试 · 完全随机版</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",sans-serif;}
+        body{background:#f8f0f6;color:#333;padding:30px 15px;}
+        .container{max-width:700px;margin:0 auto;background:#fff;border-radius:16px;padding:30px;box-shadow:0 4px 15px rgba(200, 150, 180, 0.2);}
+        .cover-box{text-align:center;padding:40px 10px;}
+        .cover-box h2{color:#c86892;font-size:32px;margin-bottom:20px;}
+        .cover-text{font-size:16px;color:#666;line-height:1.8;margin-bottom:35px;}
+        .start-btn{padding:14px 40px;background:#c86892;color:white;border:none;border-radius:30px;font-size:18px;cursor:pointer;transition:0.2s;}
+        .start-btn:hover{background:#b05a7a;}
+        .progress{color:#999;margin-bottom:20px;font-size:15px;}
+        .question-box{display:block;}
+        .q-title{font-size:18px;font-weight:bold;margin-bottom:20px;line-height:1.7;}
+        .option-item{padding:12px 16px;border:1px solid #e8c8d8;border-radius:10px;margin-bottom:12px;cursor:pointer;transition:0.2s;background:#fff;}
+        .option-item:hover{background:#f8e4ee;border-color:#c86892;}
+        .option-item.selected{background:#c86892;color:white;border-color:#c86892;}
+        .btn-wrap{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+        button{padding:12px 22px;border:none;border-radius:30px;font-size:16px;cursor:pointer;transition:0.2s;}
+        #prevBtn{background:#ddd;color:#333;}
+        #prevBtn:disabled{background:#eee;color:#aaa;cursor:not-allowed;}
+        #nextBtn{background:#c86892;color:white;}
+        #nextBtn:disabled{background:#d8b8c8;cursor:not-allowed;}
+        #resetBtn{background:#eee;color:#666;}
+        #restartBtn{background:#c86892;color:white;padding:12px 32px;border:none;border-radius:30px;font-size:16px;cursor:pointer;margin-top:10px;}
+        .result-box{text-align:center;}
+        .result-name{font-size:30px;font-weight:bold;margin:20px 0 10px;}
+        .percent{font-size:42px;font-weight:bold;margin:10px 0 20px;}
+        .result-txt{line-height:1.8;color:#555;font-size:16px;margin-bottom:30px;}
+        #quizArea{display:block;}
+        #resultArea{display:none;}
+        .cover-box{display:block;}
+        .btn-wrap{display:flex;}
+        .note{font-size:13px;color:#999;margin-top:8px;font-style:italic;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 封面 -->
+    <div class="cover-box" id="coverPage">
+        <h2>TF家族四代匹配测试</h2>
+        <div class="cover-text">
+            测一测你和哪位四代练习生性格最合拍<br>
+            一共10道日常小问题，凭第一直觉选择答案<br>
+            <span style="font-size:13px;color:#aaa;">✨ 每次测试选项和分数都会随机分配，结果更真实 ✨</span>
+        </div>
+        <button class="start-btn" onclick="startTest()">开始测试</button>
+    </div>
+
+    <!-- 答题区 -->
+    <div id="quizArea" style="display:none;">
+        <div class="progress">当前题目：<span id="currentNum">1</span>/10</div>
+        <div id="questionContainer"></div>
+    </div>
+
+    <!-- 结果区 -->
+    <div class="result-box" id="resultArea" style="display:none;">
+        <h2>你的专属匹配结果出炉！</h2>
+        <div class="result-name" id="matchName"></div>
+        <div class="percent" id="matchPercent"></div>
+        <p class="result-txt" id="matchDesc"></p>
+        <button id="restartBtn" onclick="resetAll()">重新测试</button>
+    </div>
+
+    <!-- 底部按钮 -->
+    <div class="btn-wrap" id="btnWrap" style="display:none;">
+        <button id="prevBtn" disabled onclick="goPrev()">上一题</button>
+        <button id="nextBtn" disabled onclick="goNext()">下一题</button>
+        <button id="resetBtn" onclick="resetAll()">重置测试</button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----- 原始题库 -----
+        const rawQuestions = [
+            { q: "周末休息你更愿意怎么度过？", texts: ["独自宅家，专注自己的目标，安静独处","和朋友热闹玩耍，主动带动全场氛围","温柔包容身边人，迁就别人的安排","主动照顾所有人，统筹安排集体活动"] },
+            { q: "和不熟的人相处时你的状态？", texts: ["内敛低调，不会主动搭话，只对熟人放松","幽默活跃气氛，轻松化解尴尬场面","包容忍让，就算不舒服也不会表现出来","细心照顾每个人情绪，主动缓和关系"] },
+            { q: "心情不好时你会怎么缓解？", texts: ["独自闷着沉淀，靠自律调整状态，绝不向外示弱","找好友吐槽说笑，靠热闹冲淡坏情绪","自己悄悄消化，哪怕委屈也不愿和别人起冲突","先安抚身边人的情绪，事后再独自消化难过"] },
+            { q: "日常穿搭更喜欢哪种风格？", texts: ["简约低调冷淡风，不爱张扬显眼","元气亮眼，喜欢鲜活有存在感的搭配","柔和低饱和，温柔耐看不张扬","干净大方，兼顾舒服与照顾他人眼光"] },
+            { q: "朋友出现矛盾尴尬，你会？", texts: ["保持沉默，不参与纷争，专注自己的事","主动开玩笑缓和气氛，快速打破僵局","包容双方情绪，耐心承接所有人的委屈","主动调解，承担责任帮双方解开误会"] },
+            { q: "面对外界负面评价，你的态度？", texts: ["不动声色，默默提升自己，不辩解不诉苦","心态坚韧，不受影响，依旧主动维系人际关系","敏感细腻，容易放在心里，但选择包容原谅","隐忍包容，优先顾及身边人，独自承受压力"] },
+            { q: "规划行程、制定目标时你？", texts: ["严格按自己节奏规划，不轻易被他人打乱计划","灵活随性，计划随时可变，优先保证氛围轻松","优先迁就他人想法，主动修改自己原本安排","全盘统筹所有人需求，兼顾大家再敲定方案"] },
+            { q: "别人对你的第一印象大多是？", texts: ["安静内敛，清醒独立，有距离感","外向有趣，情商高，很会控场","温柔好说话，包容度很高，脾气软","靠谱稳重，有责任心，让人安心依靠"] },
+            { q: "刷视频更偏爱哪种内容？", texts: ["干货、成长向内容，喜欢提升自我","搞笑趣味日常，用来调节情绪放松自己","温柔治愈短片，共情细腻情感向内容","多人集体向，喜欢看大家和睦相处的画面"] },
+            { q: "意见产生分歧僵持不下，你会？", texts: ["暂时保持距离，坚持自身想法不妥协","转移话题化解僵持，不纠结对错","主动让步，顾及对方感受不再争辩","换位思考沟通，寻找双方都合适的折中方案"] }
+        ];
+
+        // ----- 匹配结果 (修正为"李煜东") -----
+        const matchList = [
+            {min:10, max:13, name:"杨博文", color:"#b886c8", desc:"你和杨博文高度匹配！你是目标导向的静默实力派，内敛清醒、对自己要求严苛，习惯独处，只在极少数亲近的人面前流露柔软，对外低调克制，凡事优先提升自我。"},
+            {min:14, max:16, name:"左奇函", color:"#3377dd", desc:"你和左奇函性格同频！外热内韧，表面幽默擅长控场化解尴尬，内心成熟坚韧，拥有极强情绪管理能力，习惯独自消化压力，外表活泼内心独立清醒。"},
+            {min:17, max:19, name:"王橹杰", color:"#3377dd", desc:"你和王橹杰契合度拉满！你是温柔包容的团队粘合剂，心思细腻擅长承接他人情绪，习惯包容迁就他人，待人温和，能敏锐察觉身边人的不安，自带治愈温柔感。"},
+            {min:20, max:22, name:"陈奕恒", color:"#9955bb", desc:"你和陈奕恒十分合拍！拥有顽强耐造的性格，即便遭遇负面情绪或风波，依旧愿意主动维系身边人际关系，心态乐观坚韧，不会轻易被外界影响。"},
+            {min:23, max:25, name:"张函瑞", color:"#228844", desc:"你和张函瑞匹配度超高！情绪细腻外放，内心兼具傲气与脆弱，对自己在意的事追求完美主义，心思敏感共情力强，容易被小事牵动情绪。"},
+            {min:26, max:28, name:"李煜东", color:"#efe5da", desc:"你和李煜东性格契合！温柔接地气，共情力出众，擅长留意身边人的细微情绪，低调暖心，习惯默默照顾身边人，待人温和没有距离感。"},
+            {min:29, max:31, name:"陈思罕", color:"#2d5942", desc:"你和陈思罕高度同频！踏实稳重，适应力极强，遇事冷静包容，擅长平衡所有人的情绪，安静踏实，愿意默默包容身边所有人的小脾气。"},
+            {min:32, max:35, name:"陈浚铭", color:"#E60012", desc:"你和陈浚铭匹配值超高！元气鲜活灵动，热爱记录生活，对待自己在意的事认真执着，性格阳光可爱，自带感染力，走到哪里都很亮眼。"},
+            {min:36, max:40, name:"张桂源", color:"#f7c242", desc:"你和张桂源灵魂契合！你是团队隐性支柱，责任感极强、隐忍包容、情商出众，习惯性主动照顾所有人，独自消化负面情绪，主动为身边人解围，默默扛起所有责任。"}
+        ];
+
+        // ----- 工具: 打乱数组 -----
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // ----- 构建随机题目 -----
+        function buildRandomQuestions() {
+            return rawQuestions.map(q => {
+                const shuffledTexts = shuffleArray([...q.texts]);
+                const scores = shuffleArray([1, 2, 3, 4]);
+                const options = shuffledTexts.map((text, idx) => ({
+                    text: text,
+                    score: scores[idx]
+                }));
+                return {
+                    q: q.q,
+                    options: options
+                };
+            });
+        }
+
+        // ----- 状态 -----
+        let currentQ = 0;
+        let totalScore = 0;
+        let selectedScore = null;
+        let answerRecord = [];
+        let questions = [];
+
+        const coverPage = document.getElementById('coverPage');
+        const quizArea = document.getElementById('quizArea');
+        const resultArea = document.getElementById('resultArea');
+        const btnWrap = document.getElementById('btnWrap');
+        const questionContainer = document.getElementById('questionContainer');
+        const currentNumSpan = document.getElementById('currentNum');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function recalcTotal() {
+            let sum = 0;
+            for (let i = 0; i < answerRecord.length; i++) {
+                if (answerRecord[i] !== undefined) sum += answerRecord[i];
+            }
+            totalScore = sum;
+        }
+
+        function renderQuestion() {
+            const item = questions[currentQ];
+            currentNumSpan.textContent = currentQ + 1;
+
+            let html = `<div class="question-box"><div class="q-title">${currentQ+1}. ${item.q}</div>`;
+            item.options.forEach((opt) => {
+                const sc = opt.score;
+                html += `<div class="option-item" data-sc="${sc}" onclick="pickOption(${sc}, this)">${opt.text}</div>`;
+            });
+            html += `</div>`;
+            questionContainer.innerHTML = html;
+
+            const record = answerRecord[currentQ];
+            if (record !== undefined) {
+                selectedScore = record;
+                const allOpts = questionContainer.querySelectorAll('.option-item');
+                allOpts.forEach(el => {
+                    if (Number(el.dataset.sc) === record) {
+                        el.classList.add('selected');
+                    }
+                });
+                nextBtn.disabled = false;
+            } else {
+                selectedScore = null;
+                nextBtn.disabled = true;
+            }
+
+            prevBtn.disabled = (currentQ === 0);
+        }
+
+        window.pickOption = function(score, dom) {
+            const parent = dom.parentElement;
+            parent.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+            dom.classList.add('selected');
+            selectedScore = score;
+            answerRecord[currentQ] = score;
+            recalcTotal();
+            nextBtn.disabled = false;
+        };
+
+        window.goNext = function() {
+            if (selectedScore === null) return;
+            if (answerRecord[currentQ] === undefined) {
+                answerRecord[currentQ] = selectedScore;
+                recalcTotal();
+            }
+            if (currentQ < questions.length - 1) {
+                currentQ++;
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        window.goPrev = function() {
+            if (currentQ <= 0) return;
+            if (selectedScore !== null && answerRecord[currentQ] === undefined) {
+                answerRecord[currentQ] = selectedScore;
+                recalcTotal();
+            }
+            currentQ--;
+            renderQuestion();
+        };
+
+        function showResult() {
+            for (let i = 0; i < questions.length; i++) {
+                if (answerRecord[i] === undefined) answerRecord[i] = 1;
+            }
+            recalcTotal();
+
+            let target = matchList[0];
+            for (let m of matchList) {
+                if (totalScore >= m.min && totalScore <= m.max) {
+                    target = m;
+                    break;
+                }
+            }
+            const rate = Math.round((totalScore / 40) * 100);
+
+            document.getElementById('matchName').textContent = target.name;
+            document.getElementById('matchPercent').textContent = rate + '%';
+            document.getElementById('matchDesc').textContent = target.desc;
+            document.getElementById('matchName').style.color = target.color;
+            document.getElementById('matchPercent').style.color = target.color;
+
+            quizArea.style.display = 'none';
+            btnWrap.style.display = 'none';
+            resultArea.style.display = 'block';
+            coverPage.style.display = 'none';
+        }
+
+        window.startTest = function() {
+            questions = buildRandomQuestions();
+            currentQ = 0;
+            totalScore = 0;
+            selectedScore = null;
+            answerRecord = [];
+            coverPage.style.display = 'none';
+            resultArea.style.display = 'none';
+            quizArea.style.display = 'block';
+            btnWrap.style.display = 'flex';
+            renderQuestion();
+        };
+
+        window.resetAll = function() {
+            currentQ = 0;
+            totalScore = 0;
+            selectedScore = null;
+            answerRecord = [];
+            document.getElementById('matchName').style.color = '';
+            document.getElementById('matchPercent').style.color = '';
+            coverPage.style.display = 'block';
+            quizArea.style.display = 'none';
+            resultArea.style.display = 'none';
+            btnWrap.style.display = 'none';
+            questionContainer.innerHTML = '';
+        };
+
+        // 初始化
+        coverPage.style.display = 'block';
+        quizArea.style.display = 'none';
+        resultArea.style.display = 'none';
+        btnWrap.style.display = 'none';
+    })();
+</script>
+</body>
+</html>
